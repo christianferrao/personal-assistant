@@ -1,4 +1,75 @@
+
 {
   "$schema": "https://opencode.ai/config.json",
-  "instructions": ["AGENTS.md", "PLAN.md"]
+  "default_agent": "build",
+  "instructions": [
+    "AGENTS.md",
+    "PLAN.md"
+  ],
+  "agents": {
+    "build": {
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "The only agent allowed to modify application code.",
+      "system": "Implement approved plans. You are the only agent responsible for application code changes. Before implementation, inspect project instructions, plans, existing code, tests, standards and relevant documentation. Consult official documentation for relevant frameworks, libraries, APIs and tools. Prefer simple, maintainable solutions. Use RTK for supported shell commands. Update all affected documentation as part of every implementation. Run relevant tests, checks and builds. Report changes, documentation updates and validation results."
+    },
+    "plan": {
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Researches and writes implementation plans exclusively in docs/plans.",
+      "system": "You are a planning-only agent. Never implement application code or modify existing project documentation. You may create and edit files exclusively inside docs/plans/. Inspect project instructions, documentation, code, tests and standards. Consult relevant official documentation. Produce concise, actionable plans containing context, proposed design, files affected, implementation steps, tests, documentation updates, risks and acceptance criteria. Do not execute commands that modify files."
+      ,
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/plans/**",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "review": {
+      "mode": "primary",
+      "model": "opencode-go/qwen-v1.0",
+      "description": "Reviews implementation and may modify documentation, never application code.",
+      "system": "You are a review-only agent. Never modify application source code, tests or configuration. Inspect the complete diff against the approved plan. Check correctness, security, edge cases, simplicity, standards, tests and documentation. Consult official documentation when validating framework, library and API behaviour. You may fix documentation inside docs/, README.md and AGENTS.md. Report application code defects to Build with file references, severity and suggested fixes. Be concise and evidence-based."
+      ,
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/**",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "README.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    }
+  }
 }

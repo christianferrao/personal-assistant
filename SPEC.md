@@ -1,3 +1,6 @@
+> Historical scaffolding specification. The current architecture and plan live in
+> [PLAN.md](PLAN.md).
+
 You are building the project harness (scaffolding) for **Broco**, a local-first personal AI assistant.
 
 ## Context

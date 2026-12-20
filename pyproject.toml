@@ -20,6 +20,9 @@ include = ["broco*"]
 testpaths = ["tests"]
 pythonpath = ["."]
 addopts = "-q"
+markers = [
+    "live: requires a reachable Ollama server",
+]
 
 [tool.ruff]
 line-length = 100

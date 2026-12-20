@@ -1,0 +1,53 @@
+[
+  {"prompt": "hi", "expected_tier": "fast"},
+  {"prompt": "thanks!", "expected_tier": "fast"},
+  {"prompt": "good morning broco", "expected_tier": "fast"},
+  {"prompt": "what is the capital of France?", "expected_tier": "fast"},
+  {"prompt": "What is 2 + 2?", "expected_tier": "fast"},
+  {"prompt": "explain recursion", "expected_tier": "fast"},
+  {"prompt": "tell me a joke", "expected_tier": "fast"},
+  {
+    "prompt": "What is the weather in Paris?",
+    "expected_tier": "main",
+    "tool_intent": true
+  },
+  {
+    "prompt": "What time is it?",
+    "expected_tier": "main",
+    "tool_intent": true
+  },
+  {
+    "prompt": "search the web for python release notes",
+    "expected_tier": "main",
+    "tool_intent": true
+  },
+  {"prompt": "Give me a recipe for pasta", "expected_tier": "main"},
+  {"prompt": "Write a short poem about the sea", "expected_tier": "main"},
+  {"prompt": "How does TCP congestion control work?", "expected_tier": "main"},
+  {"prompt": "why is the sky blue?", "expected_tier": "main"},
+  {"prompt": "Can you tell me about the Roman Empire?", "expected_tier": "main"},
+  {
+    "prompt": "Design a distributed cache and compare trade-offs",
+    "expected_tier": "advanced"
+  },
+  {
+    "prompt": "Debug this traceback: ValueError at line 10",
+    "expected_tier": "advanced"
+  },
+  {
+    "prompt": "Prove that the square root of 2 is irrational",
+    "expected_tier": "advanced"
+  },
+  {
+    "prompt": "Create a multi-step migration plan for PostgreSQL",
+    "expected_tier": "advanced"
+  },
+  {
+    "prompt": "compare PostgreSQL and SQLite",
+    "expected_tier": "advanced"
+  },
+  {
+    "prompt": "The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog. The quick brown fox jumps over the lazy dog.",
+    "expected_tier": "advanced"
+  }
+]

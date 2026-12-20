@@ -1,0 +1,8 @@
+# Broco has no third-party runtime dependencies (standard library only).
+# Editable install of the project (provides the `broco` command):
+-e .
+
+# Development and test tooling:
+pytest==9.2.0
+ruff==0.17.8
+mypy==2.5.0
