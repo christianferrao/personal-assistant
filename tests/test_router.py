@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from broco.config import Config, TierConfig
-from broco.router import Router, parse_prompt_command
+from broco.router import Router, expected_tools, parse_prompt_command
 
 PROMPT_DATA = Path(__file__).parent / "data" / "routing_prompts.json"
 ROUTING_PROMPTS: list[dict[str, Any]] = json.loads(PROMPT_DATA.read_text(encoding="utf-8"))
@@ -148,3 +148,12 @@ def test_parse_prompt_command() -> None:
     assert parse_prompt_command("/fast") == ("fast", "")
     assert parse_prompt_command("hello /fast") == (None, "hello /fast")
     assert parse_prompt_command("  hi  ") == (None, "hi")
+
+
+def test_expected_tools() -> None:
+    assert expected_tools("What is the weather in Paris?") == {"weather"}
+    assert expected_tools("What time is it?") == {"current_time"}
+    assert expected_tools("search the web for python") == {"web_search"}
+    assert expected_tools("latest news about python") == {"web_search"}
+    assert expected_tools("weather and current time") == {"weather", "current_time"}
+    assert expected_tools("hello there") == set()

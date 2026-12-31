@@ -156,3 +156,55 @@ def test_routing_decision_unknown_message(tmp_path: Path) -> None:
             "rule:default",
             "default",
         )
+
+
+def test_tool_call_roundtrip(tmp_path: Path) -> None:
+    with Storage(tmp_path / "broco.db") as storage:
+        conversation_id = storage.create_conversation("tools")
+        message_id = storage.add_message(
+            conversation_id, "assistant", "reply", model="qwen3:8b"
+        )
+        storage.add_tool_call(
+            message_id,
+            "current_time",
+            {},
+            result={"date": "2026-12-20"},
+            status="ok",
+            started_at="2026-12-20T12:00:00+00:00",
+            finished_at="2026-12-20T12:00:01+00:00",
+        )
+        storage.add_tool_call(
+            message_id,
+            "weather",
+            {"location": "Paris"},
+            status="error",
+            error="network down",
+            started_at="2026-12-20T12:00:02+00:00",
+            finished_at="2026-12-20T12:00:03+00:00",
+        )
+        calls = storage.get_tool_calls(message_id)
+
+    assert len(calls) == 2
+    first = calls[0]
+    assert first.tool_name == "current_time"
+    assert first.arguments == {}
+    assert first.result == {"date": "2026-12-20"}
+    assert first.status == "ok"
+    assert first.error is None
+    assert first.finished_at == "2026-12-20T12:00:01+00:00"
+    second = calls[1]
+    assert second.tool_name == "weather"
+    assert second.arguments == {"location": "Paris"}
+    assert second.result is None
+    assert second.status == "error"
+    assert second.error == "network down"
+
+
+def test_tool_call_unknown_message(tmp_path: Path) -> None:
+    with Storage(tmp_path / "broco.db") as storage, pytest.raises(StorageError, match="not found"):
+        storage.add_tool_call(
+            999,
+            "current_time",
+            {},
+            started_at="2026-12-20T12:00:00+00:00",
+        )

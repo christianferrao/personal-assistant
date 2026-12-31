@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from types import TracebackType
+from typing import Any
 
 from broco.config import TIER_NAMES, TierName
 
@@ -109,6 +111,19 @@ class RoutingDecisionRecord:
     prompt_tokens: int | None
     eval_tokens: int | None
     created_at: str
+
+
+@dataclass(frozen=True)
+class ToolCallRecord:
+    id: int
+    message_id: int
+    tool_name: str
+    arguments: dict[str, Any]
+    result: Any
+    status: str
+    error: str | None
+    started_at: str
+    finished_at: str | None
 
 
 def _now() -> str:
@@ -355,3 +370,84 @@ class Storage:
         if value in TIER_NAMES:
             return value
         return None
+
+    def add_tool_call(
+        self,
+        message_id: int,
+        tool_name: str,
+        arguments: dict[str, Any],
+        *,
+        result: Any = None,
+        status: str = "ok",
+        error: str | None = None,
+        started_at: str,
+        finished_at: str | None = None,
+    ) -> int:
+        arguments_json = json.dumps(arguments, ensure_ascii=False)
+        result_json = (
+            json.dumps(result, ensure_ascii=False) if result is not None else None
+        )
+        try:
+            with self._conn:
+                cursor = self._conn.execute(
+                    "INSERT INTO tool_calls "
+                    "(message_id, tool_name, arguments_json, result_json, status, error, "
+                    "started_at, finished_at) "
+                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                    (
+                        message_id,
+                        tool_name,
+                        arguments_json,
+                        result_json,
+                        status,
+                        error,
+                        started_at,
+                        finished_at,
+                    ),
+                )
+        except sqlite3.IntegrityError as exc:
+            raise StorageError(f"message {message_id} not found") from exc
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot add tool call: {exc}") from exc
+        return _lastrowid(cursor)
+
+    def get_tool_calls(self, message_id: int) -> list[ToolCallRecord]:
+        try:
+            rows = self._conn.execute(
+                "SELECT id, message_id, tool_name, arguments_json, result_json, status, "
+                "error, started_at, finished_at "
+                "FROM tool_calls WHERE message_id = ? ORDER BY id ASC",
+                (message_id,),
+            ).fetchall()
+        except sqlite3.Error as exc:
+            raise StorageError(f"cannot read tool calls: {exc}") from exc
+        records: list[ToolCallRecord] = []
+        for row in rows:
+            try:
+                arguments: Any = json.loads(str(row["arguments_json"]))
+            except json.JSONDecodeError:
+                arguments = {}
+            result: Any = None
+            if row["result_json"] is not None:
+                try:
+                    result = json.loads(str(row["result_json"]))
+                except json.JSONDecodeError:
+                    result = None
+            records.append(
+                ToolCallRecord(
+                    id=int(row["id"]),
+                    message_id=int(row["message_id"]),
+                    tool_name=str(row["tool_name"]),
+                    arguments=arguments if isinstance(arguments, dict) else {},
+                    result=result,
+                    status=str(row["status"]),
+                    error=str(row["error"]) if row["error"] is not None else None,
+                    started_at=str(row["started_at"]),
+                    finished_at=(
+                        str(row["finished_at"])
+                        if row["finished_at"] is not None
+                        else None
+                    ),
+                )
+            )
+        return records

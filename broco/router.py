@@ -44,6 +44,13 @@ _TOOL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ),
 )
 
+_TOOL_INTENT_TOOLS: dict[str, tuple[str, ...]] = {
+    "weather": ("weather",),
+    "search": ("web_search",),
+    "time/date": ("current_time",),
+    "news": ("web_search",),
+}
+
 _ADVANCED_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     (
         "depth request",
@@ -162,6 +169,15 @@ def _first_match(
 
 def has_tool_intent(text: str) -> str | None:
     return _first_match(_TOOL_PATTERNS, text)
+
+
+def expected_tools(text: str) -> set[str]:
+    """Return the tool names required for live-data intents in a prompt."""
+    expected: set[str] = set()
+    for name, pattern in _TOOL_PATTERNS:
+        if pattern.search(text):
+            expected.update(_TOOL_INTENT_TOOLS[name])
+    return expected
 
 
 def advanced_signal(text: str) -> str | None:

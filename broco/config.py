@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
+from dotenv import load_dotenv
+
 TierName = Literal["fast", "main", "advanced"]
 TIER_NAMES: tuple[TierName, ...] = ("fast", "main", "advanced")
 
@@ -17,6 +19,9 @@ DEFAULT_ADVANCED_MODEL = "huihui_ai/qwen3-abliterated:14b"
 DEFAULT_NUM_PARALLEL = 1
 DEFAULT_MAX_NUM_CTX = 16384
 DEFAULT_KEEP_ALIVE = "5m"
+DEFAULT_SEARCH_PROVIDER = "ddgs"
+DEFAULT_WEB_HOST = "127.0.0.1"
+DEFAULT_WEB_PORT = 8000
 
 
 def default_db_path() -> str:
@@ -100,6 +105,12 @@ class Config:
     num_parallel: int = DEFAULT_NUM_PARALLEL
     max_num_ctx: int = DEFAULT_MAX_NUM_CTX
     db_path: str = field(default_factory=default_db_path)
+    location: str | None = None
+    search_provider: str = DEFAULT_SEARCH_PROVIDER
+    searxng_url: str | None = None
+    web_host: str = DEFAULT_WEB_HOST
+    web_port: int = DEFAULT_WEB_PORT
+    web_token: str | None = None
 
     def __post_init__(self) -> None:
         if not self.ollama_host:
@@ -110,6 +121,18 @@ class Config:
             raise ValueError("num_parallel must be 1 (OLLAMA_NUM_PARALLEL=1)")
         if not self.db_path:
             raise ValueError("db_path must not be empty")
+        if self.location is not None and not self.location.strip():
+            raise ValueError("location must not be empty")
+        if not self.search_provider.strip():
+            raise ValueError("search_provider must not be empty")
+        if self.searxng_url is not None and not self.searxng_url.strip():
+            raise ValueError("searxng_url must not be empty")
+        if not self.web_host.strip():
+            raise ValueError("web_host must not be empty")
+        if not 1 <= self.web_port <= 65535:
+            raise ValueError("web_port must be between 1 and 65535")
+        if self.web_token is not None and not self.web_token.strip():
+            raise ValueError("web_token must not be empty")
         for tier_name, tier in (
             ("fast", self.fast),
             ("main", self.main),
@@ -129,9 +152,35 @@ class Config:
             return self.main
         return self.advanced
 
+    @staticmethod
+    def _load_env_file() -> None:
+        project_env = Path(__file__).resolve().parent.parent / ".env"
+        if project_env.is_file():
+            load_dotenv(project_env, override=False)
+            return
+        cwd_env = Path.cwd() / ".env"
+        if cwd_env.is_file():
+            load_dotenv(cwd_env, override=False)
+
     @classmethod
     def from_env(cls) -> Config:
         """Build a config from environment variables, falling back to defaults."""
+        cls._load_env_file()
+
+        location_raw = os.environ.get("BROCO_LOCATION")
+        location = (
+            location_raw.strip() if location_raw and location_raw.strip() else None
+        )
+        searxng_raw = os.environ.get("BROCO_SEARXNG_URL")
+        searxng_url = (
+            searxng_raw.strip().rstrip("/")
+            if searxng_raw and searxng_raw.strip()
+            else None
+        )
+        web_token_raw = os.environ.get("BROCO_WEB_TOKEN")
+        web_token = (
+            web_token_raw.strip() if web_token_raw and web_token_raw.strip() else None
+        )
         return cls(
             ollama_host=os.environ.get("BROCO_OLLAMA_HOST", DEFAULT_OLLAMA_HOST).rstrip("/"),
             fast=_tier_from_env("fast", DEFAULT_FAST),
@@ -140,4 +189,12 @@ class Config:
             num_parallel=int(os.environ.get("BROCO_NUM_PARALLEL", str(DEFAULT_NUM_PARALLEL))),
             max_num_ctx=int(os.environ.get("BROCO_MAX_NUM_CTX", str(DEFAULT_MAX_NUM_CTX))),
             db_path=os.environ.get("BROCO_DB_PATH", default_db_path()),
+            location=location,
+            search_provider=os.environ.get(
+                "BROCO_SEARCH_PROVIDER", DEFAULT_SEARCH_PROVIDER
+            ),
+            searxng_url=searxng_url,
+            web_host=os.environ.get("BROCO_WEB_HOST", DEFAULT_WEB_HOST),
+            web_port=int(os.environ.get("BROCO_WEB_PORT", str(DEFAULT_WEB_PORT))),
+            web_token=web_token,
         )

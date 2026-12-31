@@ -28,6 +28,12 @@ def test_defaults() -> None:
     assert config.num_parallel == 1
     assert config.max_num_ctx == DEFAULT_MAX_NUM_CTX
     assert config.db_path == default_db_path()
+    assert config.location is None
+    assert config.search_provider == "ddgs"
+    assert config.searxng_url is None
+    assert config.web_host == "127.0.0.1"
+    assert config.web_port == 8000
+    assert config.web_token is None
 
 
 def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -39,6 +45,12 @@ def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("BROCO_ENABLED_FAST", "false")
     monkeypatch.setenv("BROCO_MAX_NUM_CTX", "32768")
     monkeypatch.setenv("BROCO_DB_PATH", str(tmp_path / "broco.db"))
+    monkeypatch.setenv("BROCO_LOCATION", " Paris ")
+    monkeypatch.setenv("BROCO_SEARCH_PROVIDER", "searxng")
+    monkeypatch.setenv("BROCO_SEARXNG_URL", "http://localhost:8888/")
+    monkeypatch.setenv("BROCO_WEB_HOST", "0.0.0.0")
+    monkeypatch.setenv("BROCO_WEB_PORT", "9000")
+    monkeypatch.setenv("BROCO_WEB_TOKEN", " secret ")
 
     config = Config.from_env()
 
@@ -50,6 +62,12 @@ def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert config.advanced.keep_alive == 0
     assert config.max_num_ctx == 32768
     assert config.db_path == str(tmp_path / "broco.db")
+    assert config.location == "Paris"
+    assert config.search_provider == "searxng"
+    assert config.searxng_url == "http://localhost:8888"
+    assert config.web_host == "0.0.0.0"
+    assert config.web_port == 9000
+    assert config.web_token == "secret"
 
 
 def test_tier_num_ctx_cap() -> None:
@@ -69,6 +87,20 @@ def test_invalid_values() -> None:
         Config(num_parallel=2)
     with pytest.raises(ValueError):
         Config(db_path="")
+    with pytest.raises(ValueError):
+        Config(location=" ")
+    with pytest.raises(ValueError):
+        Config(search_provider=" ")
+    with pytest.raises(ValueError):
+        Config(searxng_url=" ")
+    with pytest.raises(ValueError):
+        Config(web_host=" ")
+    with pytest.raises(ValueError):
+        Config(web_port=0)
+    with pytest.raises(ValueError):
+        Config(web_port=70000)
+    with pytest.raises(ValueError):
+        Config(web_token=" ")
     with pytest.raises(ValueError):
         TierConfig(model="", num_ctx=1024)
     with pytest.raises(ValueError):
