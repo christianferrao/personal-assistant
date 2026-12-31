@@ -8,13 +8,23 @@ version = "0.1.0"
 description = "Local-first personal AI assistant"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "jsonschema>=4.10",
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "python-dotenv>=1.0",
+    "ddgs",
+]
 
 [project.scripts]
 broco = "broco.cli:main"
+broco-web = "broco.web:main"
 
 [tool.setuptools.packages.find]
 include = ["broco*"]
+
+[tool.setuptools.package-data]
+broco = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -35,3 +45,7 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.11"
 strict = true
 files = ["broco", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true

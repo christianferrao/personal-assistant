@@ -1,8 +1,10 @@
-# Broco has no third-party runtime dependencies (standard library only).
-# Editable install of the project (provides the `broco` command):
+# Runtime dependencies: jsonschema, fastapi, uvicorn, python-dotenv, ddgs
+# (declared in pyproject.toml, installed by -e .).
+# Editable install of the project (provides the `broco` and `broco-web` commands):
 -e .
 
 # Development and test tooling:
 pytest==9.2.0
 ruff==0.17.8
 mypy==2.5.0
+httpx==0.29.0
