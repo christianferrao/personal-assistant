@@ -11,7 +11,10 @@ from broco import __version__
 from broco.agent import Agent
 from broco.config import Config, TierName
 from broco.llm import ChatError, OllamaClient
+from broco.log import configure_logging
 from broco.storage import ConversationNotFoundError, Storage, StorageError
+
+configure_logging()
 
 
 def build_parser() -> argparse.ArgumentParser:

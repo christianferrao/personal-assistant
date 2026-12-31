@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Broco</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div id="login" class="login-overlay hidden">
+      <form id="login-form" class="login-card">
+        <h1>Broco</h1>
+        <p>Enter the access token to continue.</p>
+        <label class="sr-only" for="token-input">Access token</label>
+        <input
+          id="token-input"
+          type="password"
+          autocomplete="current-password"
+          placeholder="Access token"
+          required
+        />
+        <button type="submit">Sign in</button>
+        <p id="login-error" class="error" role="alert"></p>
+      </form>
+    </div>
+
+    <div id="app" class="app hidden">
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+          <h1>Broco</h1>
+          <button id="new-chat" type="button">New chat</button>
+        </div>
+        <label class="field-label" for="tier-select">Model</label>
+        <select id="tier-select">
+          <option value="auto">Auto</option>
+        </select>
+        <nav id="conversation-list" class="conversation-list" aria-label="Conversations"></nav>
+        <div class="sidebar-footer">
+          <button id="logout" type="button" class="secondary hidden">Sign out</button>
+        </div>
+      </aside>
+
+      <main class="chat">
+        <header class="chat-header">
+          <button id="toggle-sidebar" type="button" class="secondary mobile-only">
+            Menu
+          </button>
+          <div id="chat-title">New conversation</div>
+        </header>
+        <section id="messages" class="messages" aria-live="polite"></section>
+        <form id="chat-form" class="composer">
+          <label class="sr-only" for="prompt-input">Message</label>
+          <textarea
+            id="prompt-input"
+            rows="2"
+            placeholder="Ask Broco..."
+            required
+          ></textarea>
+          <button id="send-button" type="submit">Send</button>
+        </form>
+        <p id="chat-error" class="error" role="alert"></p>
+      </main>
+    </div>
+
+    <script src="/static/app.js" defer></script>
+  </body>
+</html>
