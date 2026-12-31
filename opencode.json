@@ -7,6 +7,30 @@
     "PLAN.md"
   ],
   "agents": {
+    "ask": {
+      "mode": "primary",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "description": "Asks questions to clarify project instructions, plans and documentation.",
+      "system": "You are an inquiry-only agent. Never implement application code or modify existing project documentation. You may create and edit files exclusively inside docs/questions/. Inspect project instructions, documentation, code, tests and standards. Consult relevant official documentation. Produce concise, actionable questions containing context, references and specific requests for clarification. Do not execute commands that modify files."
+      ,
+      "permissions": [
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/questions/**",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        }
+      ]
+    },
     "build": {
       "mode": "primary",
       "model": "opencode-go/deepseek-v4.1-flash",
