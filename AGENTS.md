@@ -30,8 +30,10 @@ LLM defaults (three configurable tiers):
   - `storage.py` — SQLite store with schema versioning (conversations, messages,
     routing decisions, tool calls)
   - `agent.py` — one routed, persisted conversation turn
-  - `tools/` — tool registry scaffold (no tool implementations yet)
-  - `ui/` — UI placeholder (not implemented)
+  - `tools/` — registry with JSON Schema validation plus `current_time`, `weather`
+    (Open-Meteo), and `web_search` (`ddgs` default, SearXNG optional)
+  - `web.py` — FastAPI JSON API, SSE chat streaming, token auth, static frontend
+  - `static/` — responsive HTML/CSS/JS web page (no build step)
   - `voice/` — voice placeholder (not implemented)
   - `cli.py` / `__main__.py` — CLI entry point (streaming, resume/list)
 - `tests/` — pytest suite, including a live smoke test that skips without Ollama
@@ -51,7 +53,10 @@ mypy broco tests
 - Standard library first unless a dependency is explicitly agreed and recorded in
   `PLAN.md`.
 - Do not add frameworks or agent libraries.
-- Do not implement tool logic, UI templates, or voice until planned.
+- Do not implement voice until planned.
+- Tools need JSON Schema parameters; validate arguments before execution and return
+  tool errors to the model instead of crashing. Never let the model invent live data.
+- The web server must require `BROCO_WEB_TOKEN` when binding to a non-loopback address.
 - Keep per-tier `num_ctx` at or below `BROCO_MAX_NUM_CTX` (16384 default).
 - Keep one model request in flight at a time for the 16 GB laptop.
 - Keep routing deterministic; do not add a per-message LLM classifier.

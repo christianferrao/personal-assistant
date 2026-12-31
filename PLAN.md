@@ -126,9 +126,11 @@ Implementation order:
 1. `current_time` — offline, no dependencies, proves the loop end to end.
 2. `weather` — Open-Meteo (no API key), stdlib HTTP, configured home location, short
    cache.
-3. `web_search` — provider behind a small interface, selected in config; default
-   provider and key handling decided in that phase (e.g. SearXNG or an API-key
-   provider; scraping-only defaults are fragile).
+3. `web_search` — provider behind a small interface. Default is `ddgs` (keyless
+   metasearch, works out of the box); SearXNG is optional via
+   `BROCO_SEARCH_PROVIDER=searxng` and `BROCO_SEARXNG_URL` (local instance with
+   JSON output enabled). Public instances such as `searx.org` are often
+   Cloudflare-blocked.
 4. Recipe generation is a `main` model prompt, not a tool. It may use `web_search`
    only when live information is requested.
 
@@ -180,6 +182,8 @@ replaceable.
 | Logging | stdlib `logging` | sufficient | 1 |
 | SQLite | stdlib `sqlite3` | no ORM needed for this schema | 1 |
 | Tool argument validation | `jsonschema` | mature JSON Schema validation; avoids a hand-written validator | 3 |
+| Env file loading | `python-dotenv` | mature `.env` parser; avoids custom parsing rules | 4 |
+| Web search | `ddgs` | maintained keyless metasearch library; avoids fragile HTML scraping and blocked public SearXNG instances | 3 |
 | Web backend | `fastapi` + `uvicorn` | request validation, SSE/WebSocket, static files, OpenAPI; not an agent framework | 4 |
 | Web frontend | plain HTML/CSS/JS | no Node or SPA framework needed | 4 |
 | Testing | `pytest`, `ruff`, `mypy` (existing), `httpx` only for API tests | current tooling | 4 |
@@ -266,22 +270,29 @@ replaceable.
   overrides, persistence, queue serialization, availability checks, and load errors;
   live evaluation recorded in `docs/evaluation.md`.)
 
-### Phase 3 — Tools
+### Phase 3 — Tools (done)
 
-- [ ] Parameter schemas in registry, validation, tool loop, iteration cap, error
+- [x] Parameter schemas in registry, validation, tool loop, iteration cap, error
       handling, persistence of calls and results
-- [ ] `current_time`, `weather`, `web_search`; recipe prompt for `main`
-- [ ] Live-data guard so weather/search/time are not invented
+- [x] `current_time`, `weather`, `web_search`; recipe prompt for `main`
+- [x] Live-data guard so weather/search/time are not invented
 - Done when: model calls tools for weather, search and time requests; tool failures
   are explained to the user; tool calls and results are stored; tests pass without
-  Ollama.
+  Ollama. (Verified by unit tests with fake clients and live CLI checks: weather
+  returned Open-Meteo data, unconfigured web search returned a clear error that the
+  model explained, `current_time` live tool-loop test passed, and all tool calls were
+  persisted in SQLite.)
 
-### Phase 4 — Web interface
+### Phase 4 — Web interface (done)
 
-- [ ] JSON API and static responsive page, SSE streaming, history view, model
+- [x] JSON API and static responsive page, SSE streaming, history view, model
       selector, token login, configurable bind address
 - Done when: the assistant is usable from the laptop and phone browser on the LAN,
-  history matches SQLite, and CLI and web share the same backend.
+  history matches SQLite, and CLI and web share the same backend. (Verified by API
+  tests and a live local server check: static page, auth 401/login, tiers, SSE
+  `delta`/`done`, and persisted history. Phone access uses the same responsive page
+  with `BROCO_WEB_HOST=0.0.0.0` and `BROCO_WEB_TOKEN`; non-loopback bind without a
+  token is refused.)
 
 ### Phase 5 — Voice
 
