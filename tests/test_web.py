@@ -113,6 +113,7 @@ def test_chat_streams_and_persists(
     assert done["conversation_id"] == 1
     assert done["tier"] == "main"
     assert done["model"] == "qwen3:8b"
+    assert "mood" in done
     assert done["tool_calls"] == []
 
     conversations = client.get("/api/conversations").json()

@@ -111,6 +111,7 @@ class Config:
     web_host: str = DEFAULT_WEB_HOST
     web_port: int = DEFAULT_WEB_PORT
     web_token: str | None = None
+    mood_enabled: bool = True
 
     def __post_init__(self) -> None:
         if not self.ollama_host:
@@ -197,4 +198,5 @@ class Config:
             web_host=os.environ.get("BROCO_WEB_HOST", DEFAULT_WEB_HOST),
             web_port=int(os.environ.get("BROCO_WEB_PORT", str(DEFAULT_WEB_PORT))),
             web_token=web_token,
+            mood_enabled=_env_bool("BROCO_MOOD_ENABLED", True),
         )

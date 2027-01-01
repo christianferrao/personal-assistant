@@ -25,6 +25,7 @@ LLM defaults (three configurable tiers):
 - `broco/` — package
   - `config.py` — `Config` and per-tier `TierConfig` with environment overrides
   - `llm.py` — streaming Ollama `/api/chat` client, availability check, metrics, errors
+  - `mood.py` — personality prompt and stdlib CPU-load mood sampling
   - `router.py` — deterministic tier/model routing, overrides, prompt commands
   - `queue.py` — in-process single-request queue
   - `storage.py` — SQLite store with schema versioning (conversations, messages,

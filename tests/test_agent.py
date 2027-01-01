@@ -15,9 +15,25 @@ from broco.agent import (
 )
 from broco.config import Config, TierConfig
 from broco.llm import ChatMetrics, ChatResult, Message, ModelLoadError
+from broco.mood import Mood, StaticMoodProvider, build_system_prompt
 from broco.storage import ConversationNotFoundError, Storage
 from broco.tools import Tool, ToolRegistry
 from broco.tools.clock import make_current_time_tool
+
+TEST_MOOD = Mood("focused", "I feel focused and ready to help right now.")
+
+
+class SequenceMoodProvider:
+    """Returns pre-set moods in order and counts samples."""
+
+    def __init__(self, moods: list[Mood]) -> None:
+        self._moods = moods
+        self.samples = 0
+
+    def sample(self) -> Mood:
+        mood = self._moods[min(self.samples, len(self._moods) - 1)]
+        self.samples += 1
+        return mood
 
 
 class FakeClient:
@@ -116,7 +132,12 @@ def test_ask_persists_new_conversation_and_routing(tmp_path: Path) -> None:
     client = FakeClient([make_result(metrics=metrics)])
     config = Config()
     with Storage(tmp_path / "broco.db") as storage:
-        agent = Agent(client, storage, config)
+        agent = Agent(
+            client,
+            storage,
+            config,
+            mood_provider=StaticMoodProvider(TEST_MOOD),
+        )
         chunks: list[str] = []
         reply = agent.ask("How does TCP congestion control work?", on_text=chunks.append)
         conversation = storage.get_conversation(reply.conversation_id)
@@ -125,6 +146,7 @@ def test_ask_persists_new_conversation_and_routing(tmp_path: Path) -> None:
         conversation_tier = storage.get_conversation_tier(reply.conversation_id)
 
     assert reply.content == "hello"
+    assert reply.mood == TEST_MOOD.name
     assert chunks == ["hello"]
     assert reply.decision.tier == "main"
     assert reply.decision.rule == "rule:default"
@@ -136,7 +158,7 @@ def test_ask_persists_new_conversation_and_routing(tmp_path: Path) -> None:
     assert messages[1].model == "qwen3:8b"
     assert messages[1].thinking == "thought"
     assert client.calls[0]["messages"] == [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": build_system_prompt(SYSTEM_PROMPT, TEST_MOOD)},
         {"role": "user", "content": "How does TCP congestion control work?"},
     ]
     assert client.calls[0]["tier"] == config.main
@@ -182,7 +204,12 @@ def test_ask_resumes_conversation_with_history_and_affinity(tmp_path: Path) -> N
     client = FakeClient([make_result("first"), make_result("second")])
     config = Config()
     with Storage(tmp_path / "broco.db") as storage:
-        agent = Agent(client, storage, config)
+        agent = Agent(
+            client,
+            storage,
+            config,
+            mood_provider=StaticMoodProvider(TEST_MOOD),
+        )
         first = agent.ask("one")
         second = agent.ask("two", conversation_id=first.conversation_id)
         messages = storage.get_messages(first.conversation_id)
@@ -191,12 +218,92 @@ def test_ask_resumes_conversation_with_history_and_affinity(tmp_path: Path) -> N
     assert second.decision.tier == "main"
     assert second.decision.rule == "rule:session_affinity"
     assert client.calls[1]["messages"] == [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": build_system_prompt(SYSTEM_PROMPT, TEST_MOOD)},
         {"role": "user", "content": "one"},
         {"role": "assistant", "content": "first"},
         {"role": "user", "content": "two"},
     ]
     assert [message.content for message in messages] == ["one", "first", "two", "second"]
+
+
+def test_mood_is_sampled_per_message(tmp_path: Path) -> None:
+    relaxed = Mood("relaxed", "I feel calm and relaxed right now.")
+    tired = Mood("tired", "I feel tired and worn out right now.")
+    client = FakeClient([make_result("first"), make_result("second")])
+    provider = SequenceMoodProvider([relaxed, tired])
+    with Storage(tmp_path / "broco.db") as storage:
+        agent = Agent(
+            client,
+            storage,
+            Config(),
+            mood_provider=provider,
+        )
+        first = agent.ask("one")
+        second = agent.ask("two", conversation_id=first.conversation_id)
+
+    assert provider.samples == 2
+    assert first.mood == "relaxed"
+    assert second.mood == "tired"
+    assert client.calls[0]["messages"][0] == {
+        "role": "system",
+        "content": build_system_prompt(SYSTEM_PROMPT, relaxed),
+    }
+    assert client.calls[1]["messages"][0] == {
+        "role": "system",
+        "content": build_system_prompt(SYSTEM_PROMPT, tired),
+    }
+
+
+def test_mood_disabled_uses_base_system_prompt(tmp_path: Path) -> None:
+    client = FakeClient([make_result("hi")])
+    provider = SequenceMoodProvider([TEST_MOOD])
+    with Storage(tmp_path / "broco.db") as storage:
+        agent = Agent(
+            client,
+            storage,
+            Config(mood_enabled=False),
+            mood_provider=provider,
+        )
+        reply = agent.ask("hello")
+
+    assert provider.samples == 0
+    assert reply.mood is None
+    assert client.calls[0]["messages"][0] == {
+        "role": "system",
+        "content": SYSTEM_PROMPT,
+    }
+
+
+def test_tool_turn_samples_mood_once(tmp_path: Path) -> None:
+    tired = Mood("tired", "I feel tired and worn out right now.")
+    client = FakeClient(
+        [
+            make_result(
+                "",
+                tool_calls=[tool_call("weather", {"location": "Paris"})],
+            ),
+            make_result("It is 20C in Paris."),
+        ]
+    )
+    provider = SequenceMoodProvider([TEST_MOOD, tired])
+    with Storage(tmp_path / "broco.db") as storage:
+        agent = Agent(
+            client,
+            storage,
+            Config(),
+            tools=make_test_registry(),
+            mood_provider=provider,
+        )
+        reply = agent.ask("What is the weather in Paris?")
+
+    assert provider.samples == 1
+    assert reply.mood == TEST_MOOD.name
+    expected_system = {
+        "role": "system",
+        "content": build_system_prompt(SYSTEM_PROMPT, TEST_MOOD),
+    }
+    assert client.calls[0]["messages"][0] == expected_system
+    assert client.calls[1]["messages"][0] == expected_system
 
 
 def test_fast_conversation_stays_fast_on_simple_follow_up(tmp_path: Path) -> None:

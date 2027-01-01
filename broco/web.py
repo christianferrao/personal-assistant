@@ -270,6 +270,7 @@ def create_app(
                         "tier": reply.decision.tier,
                         "rule": reply.decision.rule,
                         "reason": reply.decision.reason,
+                        "mood": reply.mood,
                         "tool_calls": [
                             {
                                 "tool_name": call.tool_name,

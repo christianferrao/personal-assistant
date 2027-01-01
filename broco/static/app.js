@@ -252,7 +252,9 @@ async function sendPrompt(event) {
           assistantElement.appendChild(meta);
         }
         const info = document.createElement("span");
-        info.textContent = `${data.tier} · ${data.model}`;
+        info.textContent = data.mood
+          ? `${data.tier} · ${data.model} · mood: ${data.mood}`
+          : `${data.tier} · ${data.model}`;
         meta.appendChild(info);
         for (const toolCall of data.tool_calls || []) {
           addToolBadge(meta, toolCall);

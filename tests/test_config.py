@@ -34,6 +34,7 @@ def test_defaults() -> None:
     assert config.web_host == "127.0.0.1"
     assert config.web_port == 8000
     assert config.web_token is None
+    assert config.mood_enabled is True
 
 
 def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -51,6 +52,7 @@ def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("BROCO_WEB_HOST", "0.0.0.0")
     monkeypatch.setenv("BROCO_WEB_PORT", "9000")
     monkeypatch.setenv("BROCO_WEB_TOKEN", " secret ")
+    monkeypatch.setenv("BROCO_MOOD_ENABLED", "false")
 
     config = Config.from_env()
 
@@ -68,6 +70,7 @@ def test_from_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert config.web_host == "0.0.0.0"
     assert config.web_port == 9000
     assert config.web_token == "secret"
+    assert config.mood_enabled is False
 
 
 def test_tier_num_ctx_cap() -> None:

@@ -11,6 +11,12 @@ from typing import Any
 
 from broco.config import Config, TierConfig, TierName
 from broco.llm import ChatClient, ChatMetrics, ChatResult, Message
+from broco.mood import (
+    CpuMoodProvider,
+    Mood,
+    MoodProvider,
+    build_system_prompt,
+)
 from broco.queue import DEFAULT_REQUEST_QUEUE, RequestQueue
 from broco.router import (
     Router,
@@ -110,6 +116,7 @@ class Reply:
     thinking: str | None = None
     metrics: ChatMetrics = field(default_factory=ChatMetrics)
     tool_calls: list[ToolExecution] = field(default_factory=list)
+    mood: str | None = None
 
 
 @dataclass
@@ -122,6 +129,7 @@ class Agent:
     tools: ToolRegistry | None = None
     system_prompt: str = SYSTEM_PROMPT
     request_queue: RequestQueue = DEFAULT_REQUEST_QUEUE
+    mood_provider: MoodProvider = field(default_factory=CpuMoodProvider)
     router: Router = field(init=False)
 
     def __post_init__(self) -> None:
@@ -160,8 +168,14 @@ class Agent:
             model_override=model_override,
         )
         tier_config = replace(self.config.tier(decision.tier), model=decision.model)
+        mood: Mood | None = None
+        system_prompt = self.system_prompt
+        if self.config.mood_enabled:
+            mood = self.mood_provider.sample()
+            system_prompt = build_system_prompt(self.system_prompt, mood)
+            logger.info("mood: %s", mood.name)
         messages: list[Message] = [
-            {"role": "system", "content": self.system_prompt},
+            {"role": "system", "content": system_prompt},
             *history,
             {"role": "user", "content": text},
         ]
@@ -243,6 +257,7 @@ class Agent:
             thinking=result.thinking,
             metrics=metrics,
             tool_calls=executions,
+            mood=mood.name if mood is not None else None,
         )
 
     def _run_tool_turn(

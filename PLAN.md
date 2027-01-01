@@ -320,6 +320,18 @@ replaceable.
   shared backend, speaks the reply locally, persists the conversation/tool calls, and
   errors are visible and actionable.
 
+### Phase 5c — Personality and mood (done)
+
+- [x] `broco/mood.py`: stdlib CPU-load sampler (`os.getloadavg` with `/proc/loadavg`
+      fallback), load-band → mood table, injectable `MoodProvider`
+- [x] System prompt appends a short mood/persona paragraph with guardrails (mood is
+      flavour only; never alters facts, tool results, or live data)
+- [x] Mood sampled per message in `Agent.ask`, fixed for tool rounds, recorded on
+      `Reply` and exposed in the web SSE `done` event; `BROCO_MOOD_ENABLED=false`
+      disables it
+- [x] Tests in `tests/test_mood.py` and updated `tests/test_agent.py`; no new
+      dependencies
+
 ### Phase 5b — Wake word (later)
 
 - [ ] Voice spike/Colab training of an openWakeWord "Broco" model; download artifact

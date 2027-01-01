@@ -172,6 +172,18 @@ and result or error is stored in SQLite.
 
 Recipe generation is handled by the `main` model as a prompt, not as a tool.
 
+## Personality and mood
+
+Broco has a small persona and a mood derived from the machine's CPU load average
+(standard library only, no extra dependency). Each message samples a mood from a
+load band (relaxed, focused, busy, tired, ...), appends a short mood paragraph to
+the system prompt, and the chosen mood appears in the reply metadata and web UI.
+The prompt instructs Broco to have feelings without letting mood alter facts, tool
+results, or live-data handling. Tool rounds within one turn keep the same mood.
+Disable the feature with `BROCO_MOOD_ENABLED=false`. Because the system prompt
+changes per message, Ollama re-evaluates the prompt prefix each turn; the mood
+paragraph is kept short for that reason.
+
 ## Environment variables
 
 - `BROCO_OLLAMA_HOST` (default `http://127.0.0.1:11434`)
@@ -198,6 +210,7 @@ Recipe generation is handled by the `main` model as a prompt, not as a tool.
 - `BROCO_WEB_HOST` (default `127.0.0.1`; use `0.0.0.0` for LAN/phone access)
 - `BROCO_WEB_PORT` (default `8000`)
 - `BROCO_WEB_TOKEN` (default unset; required for non-loopback bind; shared login token)
+- `BROCO_MOOD_ENABLED` (default `true`; set `false` to use the base system prompt)
 - `BROCO_STT_MODEL` (default `base.en`; faster-whisper model)
 - `BROCO_STT_DEVICE` (default `cpu`)
 - `BROCO_STT_COMPUTE_TYPE` (default `int8`)
