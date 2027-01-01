@@ -1,12 +1,12 @@
 :root {
   color-scheme: light dark;
-  --bg: #f5f6f8;
+  --bg: #f3f8ef;
   --panel: #ffffff;
-  --panel-alt: #eef0f4;
-  --text: #1b1f24;
-  --muted: #5c6672;
-  --border: #d6dbe2;
-  --accent: #2f6fed;
+  --panel-alt: #e8f2e0;
+  --text: #1b2417;
+  --muted: #5b6b55;
+  --border: #cdddc1;
+  --accent: #5d9b3b;
   --accent-text: #ffffff;
   --error: #b42318;
   --radius: 10px;
@@ -15,14 +15,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111418;
-    --panel: #191d23;
-    --panel-alt: #222831;
-    --text: #e8ecf1;
-    --muted: #98a4b3;
-    --border: #2d3540;
-    --accent: #5b8cff;
-    --accent-text: #0b1020;
+    --bg: #1e1e1e;
+    --panel: #242424;
+    --panel-alt: #2d2d2d;
+    --text: #f2f2f2;
+    --muted: #a8b8a0;
+    --border: #3a3a3a;
+    --accent: #8fce5a;
+    --accent-text: #0b1306;
     --error: #ff8a80;
   }
 }
@@ -152,6 +152,17 @@ textarea {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.brand-icon {
+  width: 26px;
+  height: 26px;
 }
 
 .sidebar-header h1 {

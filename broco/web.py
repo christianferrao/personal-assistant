@@ -30,6 +30,9 @@ from broco.storage import (
     Storage,
     StorageError,
 )
+from broco.voice.routes import create_voice_router
+from broco.voice.stt import SpeechToText
+from broco.voice.tts import TextToSpeech
 
 configure_logging()
 
@@ -142,12 +145,18 @@ def _conversation_detail(storage: Storage, conversation_id: int) -> dict[str, An
     }
 
 
-def create_app(config: Config | None = None) -> FastAPI:
+def create_app(
+    config: Config | None = None,
+    *,
+    stt: SpeechToText | None = None,
+    tts: TextToSpeech | None = None,
+) -> FastAPI:
     """Create the FastAPI application for a given configuration."""
     app_config = config if config is not None else Config.from_env()
     app = FastAPI(title="Broco", docs_url=None, redoc_url=None)
     app.state.config = app_config
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+    app.include_router(create_voice_router(app_config, _require_auth, stt=stt, tts=tts))
 
     @app.get("/", include_in_schema=False)
     def index() -> FileResponse:

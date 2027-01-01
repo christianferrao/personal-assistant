@@ -16,6 +16,12 @@ dependencies = [
     "ddgs",
 ]
 
+[project.optional-dependencies]
+voice = [
+    "faster-whisper>=1.0",
+    "piper-tts>=1.9",
+]
+
 [project.scripts]
 broco = "broco.cli:main"
 broco-web = "broco.web:main"
@@ -24,7 +30,7 @@ broco-web = "broco.web:main"
 include = ["broco*"]
 
 [tool.setuptools.package-data]
-broco = ["static/*"]
+broco = ["static/*", "voice/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -48,4 +54,8 @@ files = ["broco", "tests"]
 
 [[tool.mypy.overrides]]
 module = ["jsonschema", "jsonschema.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["gi", "gi.*", "faster_whisper", "faster_whisper.*", "piper_tts", "piper_tts.*", "piper", "piper.*", "numpy", "numpy.*"]
 ignore_missing_imports = true

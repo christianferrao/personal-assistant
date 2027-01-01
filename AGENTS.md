@@ -34,7 +34,9 @@ LLM defaults (three configurable tiers):
     (Open-Meteo), and `web_search` (`ddgs` default, SearXNG optional)
   - `web.py` — FastAPI JSON API, SSE chat streaming, token auth, static frontend
   - `static/` — responsive HTML/CSS/JS web page (no build step)
-  - `voice/` — voice placeholder (not implemented)
+  - `voice/` — optional voice package: config, faster-whisper STT, Piper TTS, FastAPI
+    routes, stdlib HTTP/audio client, GTK4/libadwaita push-to-talk desktop app + assets
+  - `scripts/` — `broco-voice` launcher wrapper and desktop launcher installer
   - `cli.py` / `__main__.py` — CLI entry point (streaming, resume/list)
 - `tests/` — pytest suite, including a live smoke test that skips without Ollama
 - `requirements.txt` — uv/pip development requirements (pytest, ruff, mypy)
@@ -53,7 +55,12 @@ mypy broco tests
 - Standard library first unless a dependency is explicitly agreed and recorded in
   `PLAN.md`.
 - Do not add frameworks or agent libraries.
-- Do not implement voice until planned.
+- Do not implement wake-word/always-on listening until Phase 5b; push-to-talk voice is
+  optional and must stay disabled unless the `voice` extra and models are installed.
+- Voice GUI runs on system `/usr/bin/python3` (GTK4/libadwaita via apt); backend runs
+  in the uv venv. Keep GUI imports/package `broco.voice.__init__` light.
+- Voice STT/TTS dependencies are optional (`pyproject` extra `[voice]`); core tests
+  must pass without them.
 - Tools need JSON Schema parameters; validate arguments before execution and return
   tool errors to the model instead of crashing. Never let the model invent live data.
 - The web server must require `BROCO_WEB_TOKEN` when binding to a non-loopback address.

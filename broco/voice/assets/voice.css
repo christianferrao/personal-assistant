@@ -1,0 +1,77 @@
+window,
+.toolbar-view {
+  background-color: #1e1e1e;
+  color: #f2f2f2;
+}
+
+headerbar {
+  background-color: #242424;
+  color: #f2f2f2;
+  box-shadow: none;
+  border-bottom: 1px solid #343434;
+}
+
+.title {
+  font-weight: bold;
+  color: #f2f2f2;
+}
+
+.status-label {
+  color: #c7d7bd;
+  font-size: 13px;
+}
+
+.status-label.error {
+  color: #ff8a80;
+}
+
+.talk-button {
+  background-color: #6fae4a;
+  color: #0b1306;
+  border-radius: 9999px;
+  min-width: 112px;
+  min-height: 112px;
+  border: none;
+  padding: 0;
+}
+
+.talk-button:hover {
+  background-color: #84c95c;
+}
+
+.talk-button:active {
+  background-color: #5c953d;
+}
+
+.talk-button.recording {
+  background-color: #e05a4f;
+  color: #1a0806;
+}
+
+.talk-button:disabled {
+  opacity: 0.55;
+}
+
+.card {
+  background-color: #262626;
+  border: 1px solid #3a3a3a;
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.section-title {
+  font-size: 10px;
+  font-weight: bold;
+  color: #8fce5a;
+  letter-spacing: 1px;
+}
+
+.transcript {
+  color: #f2f2f2;
+  font-size: 14px;
+}
+
+.reply {
+  color: #e6f2de;
+  font-size: 15px;
+}

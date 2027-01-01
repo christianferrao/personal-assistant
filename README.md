@@ -6,6 +6,8 @@ Local-first personal AI assistant. Talks directly to Ollama; no agent frameworks
 
 - Python 3.11+
 - Runtime dependencies installed with the project: `jsonschema`, `fastapi`, `uvicorn`, `python-dotenv`, `ddgs`
+- Optional voice extra: `faster-whisper`, `piper-tts`
+- Ubuntu desktop GUI packages: `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1`, audio helpers (`pulseaudio-utils`/`alsa-utils`)
 - Ollama with the models pulled:
   - `qwen3:4b` (fast tier)
   - `qwen3:8b` (main tier, default)
@@ -82,8 +84,48 @@ for trusted devices. `--host` and `--port` override the environment for one run.
 
 API endpoints: `GET /health` (alias `/api/health`), `GET /api/auth`,
 `POST /api/login`, `POST /api/logout`, `GET /api/tiers`,
-`GET /api/conversations`, `GET /api/conversations/{id}`, and `POST /api/chat`
-(SSE).
+`GET /api/conversations`, `GET /api/conversations/{id}`,
+`POST /api/chat` (SSE), and voice endpoints under `/api/voice/`.
+
+## Voice (push-to-talk)
+
+The desktop voice app is a local GTK4/libadwaita push-to-talk client for Ubuntu. It
+records only while you click, sends audio to the FastAPI backend, reuses `/api/chat`,
+and speaks replies locally with Piper. Wake-word detection is deferred to Phase 5b.
+
+Install system packages and options:
+
+```sh
+sudo apt install python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 pulseaudio-utils alsa-utils
+uv pip install -e ".[voice]"        # or: uv pip install -r requirements-voice.txt
+```
+
+Download the default Piper voice model (faster-whisper downloads its model on first
+use):
+
+```sh
+.venv/bin/python -m piper_tts.download_voices \
+  --download-dir "${XDG_DATA_HOME:-$HOME/.local/share}/broco/voices" \
+  en_US-amy-medium
+```
+
+Start the backend (`broco-web`), then run the desktop app:
+
+```sh
+scripts/broco-voice
+# optional: install a launcher (add --desktop to copy to your Desktop)
+scripts/install-desktop-launcher.sh
+```
+
+`scripts/broco-voice` starts `broco-web` locally if it is not already running, sources
+`.env`, and launches the GTK app with Ubuntu's system Python. Voice endpoints return
+503 with a clear message until the `voice` extra and models are installed.
+
+Voice endpoints: `GET /api/voice/status`, `POST /api/voice/transcribe` (raw
+`audio/wav`), `POST /api/voice/speak` (`{"text": "..."}` → `audio/wav`). They use the
+same token auth as the web API.
+
+See `docs/voice.md` for model paths, environment variables, and troubleshooting.
 
 ## Routing
 
@@ -156,6 +198,13 @@ Recipe generation is handled by the `main` model as a prompt, not as a tool.
 - `BROCO_WEB_HOST` (default `127.0.0.1`; use `0.0.0.0` for LAN/phone access)
 - `BROCO_WEB_PORT` (default `8000`)
 - `BROCO_WEB_TOKEN` (default unset; required for non-loopback bind; shared login token)
+- `BROCO_STT_MODEL` (default `base.en`; faster-whisper model)
+- `BROCO_STT_DEVICE` (default `cpu`)
+- `BROCO_STT_COMPUTE_TYPE` (default `int8`)
+- `BROCO_STT_CPU_THREADS` (default `4`)
+- `BROCO_STT_LANGUAGE` (default `en`; empty for auto)
+- `BROCO_STT_DOWNLOAD_ROOT` (default `$XDG_DATA_HOME/broco/models/whisper`)
+- `BROCO_TTS_MODEL` (default `$XDG_DATA_HOME/broco/voices/en_US-amy-medium.onnx`)
 
 ## Develop
 

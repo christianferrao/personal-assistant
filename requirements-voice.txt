@@ -1,0 +1,5 @@
+# Optional local voice dependencies (install after requirements.txt):
+#   uv pip install -r requirements-voice.txt
+# or:
+#   uv pip install -e ".[voice]"
+-e .[voice]

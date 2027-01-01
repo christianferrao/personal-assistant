@@ -165,10 +165,11 @@ Order: CLI -> HTTP API and web UI -> voice. All use the same backend.
   access over the LAN requires a configurable bind address and a simple shared-token
   login before exposing it; document firewall and HTTPS considerations.
 - Backend framework: FastAPI + uvicorn at that phase (see dependency table).
-- Voice: independent adapters behind small interfaces — wake word "Broco", speech to
-  text, text to speech. Orchestration calls the same HTTP API. Voice is optional and
-  never imported by core. Candidate components are chosen in a voice spike (wake word
-  custom model is the main risk).
+- Voice: independent adapters behind small interfaces — speech to text, text to speech,
+  and later wake word "Broco". Phase 5a adds a GTK4/libadwaita push-to-talk desktop
+  app calling the same HTTP API; the GUI runs with system Python + PyGObject while the
+  backend runs in the uv venv. Voice is optional and never imported by core. Wake word
+  (Phase 5b) will use a locally trained openWakeWord model from Colab.
 
 ## Dependencies
 
@@ -187,7 +188,9 @@ replaceable.
 | Web backend | `fastapi` + `uvicorn` | request validation, SSE/WebSocket, static files, OpenAPI; not an agent framework | 4 |
 | Web frontend | plain HTML/CSS/JS | no Node or SPA framework needed | 4 |
 | Testing | `pytest`, `ruff`, `mypy` (existing), `httpx` only for API tests | current tooling | 4 |
-| Voice | openWakeWord, faster-whisper or whisper.cpp, Piper (candidates) | offline wake word, STT, TTS; isolated optional extras | 5 |
+| Voice STT/TTS (optional) | `faster-whisper`, `piper-tts` (extra `[voice]`) | local offline STT/TTS; lazy-loaded; core runs without them | 5a |
+| Voice GUI (system) | GTK4 + libadwaita via apt `python3-gi`, `gir1.2-gtk-4.0`, `gir1.2-adw-1` | native Ubuntu dark look; no pip GUI deps; GUI runs with system Python | 5a |
+| Voice wake word (later) | openWakeWord + local `broco.onnx` artifact | offline custom wake word trained in Colab | 5b |
 
 ## Harness
 
@@ -202,7 +205,8 @@ replaceable.
 - Unit tests (no Ollama required, fake client/server): per-tier config; router rule
   table with representative prompts and overrides; request payload (streaming, tools,
   `num_ctx`, `think`, `keep_alive`); tool validation, execution and errors; tool loop
-  with fake tool calls; persistence round trip; CLI; API.
+  with fake tool calls; persistence round trip; CLI; API; voice config, voice API
+  validation/errors/auth with fake STT/TTS, and desktop HTTP/SSE/WAV helpers.
 - Live smoke tests marked `live`, skipped when Ollama is unreachable: model
   availability, chat, streaming, model switch (verify only one model loaded via
   `/api/ps`), tool call, load failure handling.
@@ -211,6 +215,9 @@ replaceable.
   tokens and load time from response metadata recorded in SQLite. Compare 4B vs 8B for
   whether fast mode is meaningfully quicker and still acceptable, and 8B vs 14B on hard
   prompts to decide whether 14B stays. No benchmarking platform.
+- Manual voice checklist (`docs/voice.md`): push-to-talk on Ubuntu, STT/TTS models,
+  backend offline/missing dependency errors, microphone permission, RAM (`free -m`,
+  `ollama ps`) with `qwen3:8b` loaded; no wake word yet.
 - RAM checklist (manual, documented): `free -m` and `ollama ps` before, during and
   after a model switch; expected footprints (~2.5 / ~5 / ~9 GB weights plus KV cache).
 
@@ -294,13 +301,33 @@ replaceable.
   with `BROCO_WEB_HOST=0.0.0.0` and `BROCO_WEB_TOKEN`; non-loopback bind without a
   token is refused.)
 
-### Phase 5 — Voice
+### Phase 5a — Push-to-talk voice (code done; live audio check pending)
 
-- [ ] Voice spike to choose wake word, STT and TTS components
-- [ ] Separate adapters (wake word "Broco", STT, TTS) calling the HTTP API, optional
-      dependencies, disabled by default
-- Done when: a spoken query gets a spoken answer locally and each component can be
-  replaced independently.
+- [x] GTK4/libadwaita dark push-to-talk desktop app with broccoli-green accent
+      (`broco/voice/desktop.py`), backend/audio client helpers
+- [x] Optional faster-whisper STT and Piper TTS adapters, lazy-loaded; voice endpoints
+      `/api/voice/status`, `/api/voice/transcribe`, `/api/voice/speak` with auth,
+      validation, clear 503 when extras are missing, and logging
+- [x] Desktop launcher wrapper (`scripts/broco-voice`) and launcher installer; starts
+      backend if needed; no wake word or always-on mic
+- [x] Green broccoli theme for the web UI + icon
+- [x] Unit tests for voice config, API (fake STT/TTS), and desktop client helpers;
+      core tests pass without voice extras; real Piper + faster-whisper tiny.en
+      round-trip verified locally (~0.5 s TTS, ~0.8 s STT)
+- [ ] Manual live audio check on laptop: microphone → STT → `/api/chat` → Piper
+      playback, plus RAM/latency note and desktop launcher check
+- Done when: push-to-talk records only while active, transcribes locally, reuses the
+  shared backend, speaks the reply locally, persists the conversation/tool calls, and
+  errors are visible and actionable.
+
+### Phase 5b — Wake word (later)
+
+- [ ] Voice spike/Colab training of an openWakeWord "Broco" model; download artifact
+      and verify compatibility with local openWakeWord version
+- [ ] `WakeWordDetector` adapter, pause during recording/playback, toggle in desktop
+      app; keep push-to-talk fallback
+- Done when: saying "Broco" triggers the same push-to-talk pipeline reliably, with
+  measured false-trigger behavior and no regression when disabled.
 
 ### Phase 6 — Memory
 
@@ -316,7 +343,10 @@ replaceable.
   others.
 - 4B tool calling is likely unreliable; tools stay on `main`.
 - Web search needs a provider (key or local instance); keep it abstract and configurable.
-- Custom wake word model training is the largest voice risk.
+- Custom wake word model training is the largest voice risk (Phase 5b).
+- Voice models share RAM with Ollama; default to small STT (`base.en`/`int8`) and
+  medium Piper, lazy-load, and measure. GUI uses system Python/PyGObject; if that is
+  unavailable, document apt install (fallback is a styled web voice page).
 - LAN web access needs at least a token and clear documentation.
 - Ollama defaults change (4096 context, 3 loaded models); always send explicit options
   and document server env.
